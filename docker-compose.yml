@@ -1,0 +1,17 @@
+
+services:
+  university-a-db:
+    image: postgres:17
+    container_name: university-a-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: university_a
+      POSTGRES_PASSWORD: ${UNIVERSITY_A_DB_PASSWORD}
+      POSTGRES_DB: university_a_db
+    ports:
+      - "127.0.0.1:5437:5432"
+    volumes:
+      - university_a_data:/var/lib/postgresql/data
+
+volumes:
+  university_a_data:
