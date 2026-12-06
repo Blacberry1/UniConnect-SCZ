@@ -1,13 +1,11 @@
-export interface student {
-    id: number;
-    nombres:string;
-    apellidos:string;
-    matricula:string;
-    carrera:string;
-    semestre:number;
-    promedio:number;
-    documento:string;
-    email:string;
-    estado: 'ACTIVO'|'INACTIVO'|'GRADUADO'
+export interface Student {
+  id: number;
+  matricula: string;
+  documento: string;
+  nombres: string;
+  apellidos: string;
+  carrera: string;
+  semestre: number;
+  promedio: number;
+  estado: 'ACTIVO' | 'INACTIVO' | 'GRADUADO';
 }
-

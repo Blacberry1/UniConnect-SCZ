@@ -1,4 +1,3 @@
-
 import {
     Injectable,
     NotFoundException,
@@ -14,18 +13,18 @@ import {
     MoreThanOrEqual
 } from 'typeorm';
 
-import { Student } from './entities/students.entity.js';
+import { StudentEntity } from './entities/student.entity.js';
 import { STUDENTS } from './data/students.data.js';
 
 @Injectable()
 export class StudentsService implements OnModuleInit {
 
     constructor(
-        @InjectRepository(Student)
-        private readonly studentsRepository: Repository<Student>
+        @InjectRepository(StudentEntity)
+        private readonly studentsRepository: Repository<StudentEntity>
     ) {}
 
-    // Cargar los estudiantes iniciales si la tabla esta vacia.
+    // Registrar los estudiantes iniciales si la tabla esta vacia.
     async onModuleInit(): Promise<void> {
 
         const total = await this.studentsRepository.count();
@@ -33,10 +32,7 @@ export class StudentsService implements OnModuleInit {
         if (total === 0) {
 
             const estudiantes = STUDENTS.map(({ id, ...datos }) =>
-                this.studentsRepository.create({
-                    ...datos,
-                    estado: datos.estado.trim() as Student['estado']
-                })
+                this.studentsRepository.create(datos)
             );
 
             await this.studentsRepository.save(estudiantes);
@@ -48,7 +44,7 @@ export class StudentsService implements OnModuleInit {
     }
 
     // Listar todos los estudiantes.
-    async findAll(): Promise<Student[]> {
+    async findAll(): Promise<StudentEntity[]> {
 
         return this.studentsRepository.find({
             order: { id: 'ASC' }
@@ -56,7 +52,7 @@ export class StudentsService implements OnModuleInit {
     }
 
     // Buscar estudiante por ID.
-    async FindOne(id: number): Promise<Student> {
+    async FindOne(id: number): Promise<StudentEntity> {
 
         const estudiante = await this.studentsRepository.findOneBy({
             id
@@ -72,7 +68,7 @@ export class StudentsService implements OnModuleInit {
     }
 
     // Buscar estudiantes por documento.
-    async FindByDocument(documento: string): Promise<Student[]> {
+    async FindByDocument(documento: string): Promise<StudentEntity[]> {
 
         return this.studentsRepository.find({
             where: { documento },
@@ -81,7 +77,7 @@ export class StudentsService implements OnModuleInit {
     }
 
     // Listar estudiantes activos.
-    async FindByActive(): Promise<Student[]> {
+    async FindByActive(): Promise<StudentEntity[]> {
 
         return this.studentsRepository.find({
             where: { estado: 'ACTIVO' },
@@ -89,28 +85,30 @@ export class StudentsService implements OnModuleInit {
         });
     }
 
-    // Validar matricula.
-    async validateEnrollment(matricula: string) {
+    // Validar el estado de una matricula.
+async validateEnrollment(matricula: string) {
 
-        const estudiante = await this.studentsRepository.findOneBy({
-            matricula
-        });
+    const estudiante = await this.studentsRepository.findOneBy({
+        matricula
+    });
 
-        if (!estudiante) {
-            throw new NotFoundException(
-                'Matricula no encontrada'
-            );
-        }
-
-        return {
-            matricula: estudiante.matricula
-        };
+    if (!estudiante) {
+        throw new NotFoundException(
+            'Matricula no encontrada'
+        );
     }
+
+    return {
+        matricula: estudiante.matricula,
+        estado: estudiante.estado,
+        valido: estudiante.estado === 'ACTIVO'
+    };
+}
 
     // ACTIVIDAD 01
 
     // 1. Buscar estudiantes por semestre.
-    async buscarPorSemestre(semestre: number): Promise<Student[]> {
+    async buscarPorSemestre(semestre: number): Promise<StudentEntity[]> {
 
         if (!Number.isInteger(semestre) || semestre < 1) {
             throw new BadRequestException(
@@ -125,7 +123,7 @@ export class StudentsService implements OnModuleInit {
     }
 
     // 2. Buscar estudiantes por carrera.
-    async buscarPorCarrera(carrera: string): Promise<Student[]> {
+    async buscarPorCarrera(carrera: string): Promise<StudentEntity[]> {
 
         if (carrera.trim() === '') {
             throw new BadRequestException(
@@ -144,7 +142,7 @@ export class StudentsService implements OnModuleInit {
     }
 
     // 3. Listar estudiantes graduados.
-    async listarGraduados(): Promise<Student[]> {
+    async listarGraduados(): Promise<StudentEntity[]> {
 
         return this.studentsRepository.find({
             where: { estado: 'GRADUADO' },
@@ -154,7 +152,7 @@ export class StudentsService implements OnModuleInit {
 
     // 4. Consultar estudiantes con promedio
     // igual o superior al solicitado.
-    async buscarPorPromedio(promedio: number): Promise<Student[]> {
+    async buscarPorPromedio(promedio: number): Promise<StudentEntity[]> {
 
         if (!Number.isFinite(promedio) ||
             promedio < 0 || promedio > 100) {
@@ -180,19 +178,15 @@ export class StudentsService implements OnModuleInit {
         const total = estudiantes.length;
 
         const activos = estudiantes.filter(
-            (item) => item.estado.trim() === 'ACTIVO'
+            (item) => item.estado === 'ACTIVO'
         ).length;
 
         const inactivos = estudiantes.filter(
-            (item) => item.estado.trim() === 'INACTIVO'
+            (item) => item.estado === 'INACTIVO'
         ).length;
 
         const graduados = estudiantes.filter(
             (item) => item.estado === 'GRADUADO'
-        ).length;
-
-        const retirados = estudiantes.filter(
-            (item) => item.estado.trim() === 'RETIRADO'
         ).length;
 
         const suma = estudiantes.reduce(
@@ -207,7 +201,6 @@ export class StudentsService implements OnModuleInit {
             estudiantesActivos: activos,
             estudiantesInactivos: inactivos,
             estudiantesGraduados: graduados,
-            estudiantesRetirados: retirados,
             promedioGeneral: Number(promedio.toFixed(2))
         };
     }

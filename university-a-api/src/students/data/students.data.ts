@@ -1,40 +1,59 @@
-import { student } from '../interfaces/student.interface';
+import { Student } from '../interfaces/student.interface.js';
 
-export const STUDENTS: student[] = [
-    {
-        id: 1,
-        nombres: 'Juan',
-        apellidos: 'Perez',
-        matricula: '2021001',
-        carrera: 'Ingeniería de Sistemas',
-        semestre: 5,
-        promedio: 70,
-        documento: '12345678',
-        email: 'juan.perez@example.com',
-        estado: 'ACTIVO'
-    },
-    {
-        id: 2,
-        nombres: 'Melissa',
-        apellidos: 'Perez',
-        matricula: '2021001',
-        carrera: 'Ingeniería de Sistemas',
-        semestre: 5,
-        promedio: 95,
-        documento: '12345678',
-        email: 'juan.perez@example.com',
-        estado: 'ACTIVO'
-    },
-    {
-        id: 3,
-        nombres: 'Mateo',
-        apellidos: 'Perez',
-        matricula: '2021001',
-        carrera: 'Ingeniería de Sistemas',
-        semestre: 5,
-        promedio: 79,
-        documento: '12345678',
-        email: 'juan.perez@example.com',
-        estado: 'ACTIVO'
-    }
+export const STUDENTS: Student[] = [
+  {
+    id: 1,
+    matricula: 'UA-2026-001',
+    documento: '777776',
+    nombres: 'Carlos',
+    apellidos: 'Perez',
+    carrera: 'Ingenieria de Sistemas',
+    semestre: 7,
+    promedio: 85,
+    estado: 'ACTIVO',
+  },
+  {
+    id: 2,
+    matricula: 'UA-2026-002',
+    documento: '777777',
+    nombres: 'Maria',
+    apellidos: 'Lopez',
+    carrera: 'Administracion de Empresas',
+    semestre: 5,
+    promedio: 92,
+    estado: 'ACTIVO',
+  },
+  {
+    id: 3,
+    matricula: 'UA-2026-003',
+    documento: '777778',
+    nombres: 'Luis',
+    apellidos: 'Rojas',
+    carrera: 'Ingenieria Industrial',
+    semestre: 3,
+    promedio: 76,
+    estado: 'INACTIVO',
+  },
+  {
+    id: 4,
+    matricula: 'UA-2026-004',
+    documento: '7777769',
+    nombres: 'Ana',
+    apellidos: 'Vargas',
+    carrera: 'Ingenieria de Sistemas',
+    semestre: 10,
+    promedio: 88,
+    estado: 'GRADUADO',
+  },
+  {
+    id: 5,
+    matricula: 'UA-2026-005',
+    documento: '7777765',
+    nombres: 'Mariel',
+    apellidos: 'Condori',
+    carrera: 'Ingenieria de Sistemas',
+    semestre: 2,
+    promedio: 66,
+    estado: 'GRADUADO',
+  },
 ];
