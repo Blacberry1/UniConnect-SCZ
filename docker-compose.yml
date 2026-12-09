@@ -1,4 +1,3 @@
-
 services:
   university-a-db:
     image: postgres:17
@@ -13,5 +12,19 @@ services:
     volumes:
       - university_a_data:/var/lib/postgresql/data
 
+  university-b-db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: university-b-db
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Developer"
+      MSSQL_SA_PASSWORD: ${UNIVERSITY_B_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:1433:1433"
+    volumes:
+      - university_b_data:/var/opt/mssql
+
 volumes:
   university_a_data:
+  university_b_data:

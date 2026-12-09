@@ -1,8 +1,23 @@
+# Node.js y NestJS
 node_modules/
 dist/
+coverage/
+*.tsbuildinfo
+
+# Variables de entorno
 .env
 .env.*
 !.env.example
-coverage/
 
-*.tsbuildinfo
+# ASP.NET Core y .NET
+**/bin/
+**/obj/
+.vs/
+*.user
+*.suo
+
+# Archivos de pruebas
+TestResults/
+
+# Archivos temporales
+*.log
