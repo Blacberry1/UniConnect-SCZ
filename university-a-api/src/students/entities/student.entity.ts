@@ -4,7 +4,7 @@ import {
   PrimaryGeneratedColumn,
 } from 'typeorm';
 
-import { Student } from '../interfaces/student.interface.js';
+import { Student } from '../interfaces/student.interface';
 
 @Entity('students')
 export class StudentEntity implements Student {

@@ -1,4 +1,4 @@
-import { Student } from '../interfaces/student.interface.js';
+import { Student } from '../interfaces/student.interface';
 
 export const STUDENTS: Student[] = [
   {

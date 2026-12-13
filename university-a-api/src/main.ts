@@ -1,21 +1,24 @@
 import { NestFactory } from '@nestjs/core';
-import { AppModule, ObserveInstrument } from './app.module.js';
+import { ValidationPipe } from '@nestjs/common';
+import { AppModule } from './app.module';
 
 async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
 
-  // Configuración de la instrumentación de monitoreo.
-  // const app = await NestFactory.create(AppModule, {
-  //   instrument: ObserveInstrument,
-  // });
+  app.setGlobalPrefix('api');
 
-  const aplicacion = await NestFactory.create(AppModule);
+  app.useGlobalPipes(
+    new  ValidationPipe ({
+      whitelist:true,//Elimina automaticamente cualquier propiedad que el cliente envie y no este en el DTO
+      forbidNonWhitelisted:true, //No solo ignora sino que rechaza toda la peticion y devuelve el http 400(Bad Request)
+      transform:true,// Convierte los datos planos(JSON) en una instancia real de la clase DTO y trnasforma tipos primitivos de manera automatica
+    }),
+  );
 
-  aplicacion.setGlobalPrefix('api');
-
-  await aplicacion.listen(process.env.PORT ?? 3001);
+  await app.listen(process.env.PORT ?? 3001);
 
   console.log('Universidad A API iniciada');
-  console.log(await aplicacion.getUrl());
+  console.log(await app.getUrl());
 }
 
 bootstrap();
