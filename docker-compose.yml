@@ -13,18 +13,19 @@ services:
       - university_a_data:/var/lib/postgresql/data
 
   university-b-db:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    image: mysql:8.4
     container_name: university-b-db
     restart: unless-stopped
     environment:
-      ACCEPT_EULA: "Y"
-      MSSQL_PID: "Developer"
-      MSSQL_SA_PASSWORD: ${UNIVERSITY_B_DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${UNIVERSITY_B_ROOT_PASSWORD}
+      MYSQL_DATABASE: university_b_db
+      MYSQL_USER: university_b
+      MYSQL_PASSWORD: ${UNIVERSITY_B_DB_PASSWORD}
     ports:
-      - "127.0.0.1:1433:1433"
+      - "127.0.0.1:3309:3306"
     volumes:
-      - university_b_data:/var/opt/mssql
+      - university_b_mysql_data:/var/lib/mysql
 
 volumes:
   university_a_data:
-  university_b_data:
+  university_b_mysql_data:
