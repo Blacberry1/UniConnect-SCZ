@@ -1,6 +1,6 @@
 # UniConnect SCZ
 
-## Actividad 02 - Programación IV
+## Actividades 02 y 03 - Programación IV
 
 **Estudiante:** Leonardo Domingo Tapia
 
@@ -40,7 +40,7 @@ JSON y utilizan el patrón de diseño Repository.
 ## 1. Descargar el repositorio
 
 ```powershell
-git clone -b actividad-02 https://github.com/Blacberry1/UniConnect-SCZ.git
+git clone -b clase-08-integracion https://github.com/Blacberry1/UniConnect-SCZ.git
 cd UniConnect-SCZ
 ```
 
@@ -257,4 +257,135 @@ Las pruebas realizadas incluyen:
 
 https://github.com/Blacberry1/UniConnect-SCZ
 
-Rama: actividad-02
+Rama Actividad 02: actividad-02
+
+Rama Actividad 03: clase-08-integracion
+
+---
+
+## Actividad 03 - Integración mediante el patrón Adapter
+
+### Objetivo
+
+Implementar el patrón de diseño Adapter para la comunicación entre las universidades A y B con el centralizador UniConnect, utilizando el contrato consolidado `AcademicRecord`.
+
+### Arquitectura
+
+| Componente | Tecnología | Puerto |
+|---|---|---|
+| Centralizador UniConnect | NestJS | 3000 |
+| Universidad A | NestJS | 3001 |
+| Universidad B | Laravel | 3002 |
+| Base de datos A | PostgreSQL | 5437 |
+| Base de datos B | MySQL | 3309 |
+
+### Estructura del centralizador
+
+```text
+uniconnect-api/
+└── src/
+    ├── universities/
+    │   ├── adapters/
+    │   │   ├── university-a-adapter.ts
+    │   │   └── university-b-adapter.ts
+    │   ├── interfaces/
+    │   │   ├── academic-record.interface.ts
+    │   │   └── university-provider.interface.ts
+    │   ├── universities.controller.ts
+    │   ├── universities.service.ts
+    │   └── universities.module.ts
+    ├── app.module.ts
+    └── main.ts
+```
+
+### Contrato académico consolidado
+
+```typescript
+export interface AcademicRecord {
+    universityId: string;
+    enrolment: string;
+    document: string;
+    fullname: string;
+    program: string;
+    semester: number | null;
+    AcademicYear: number | null;
+    average: number;
+    status: 'ACTIVE' | 'INACTIVE' | 'GRADUATED';
+}
+```
+
+### Transformación de datos
+
+| AcademicRecord | Universidad A | Universidad B |
+|---|---|---|
+| universityId | A | B |
+| enrolment | matricula | student_code |
+| document | documento | identity_number |
+| fullname | nombres + apellidos | First_name + Last_name |
+| program | carrera | program |
+| semester | semestre | Academic Level |
+| AcademicYear | null | null |
+| average | promedio | gpa * 5 |
+| status | Conversión de texto | Conversión numérica |
+
+### Estados académicos
+
+| Universidad A | Universidad B | UniConnect |
+|---|---|---|
+| ACTIVO | 1 | ACTIVE |
+| INACTIVO | 0 | INACTIVE |
+| GRADUADO | 2 | GRADUATED |
+
+### Decisiones de implementación
+
+- Se interpreta Academic Level de Universidad B como semestre académico.
+- Se conserva AcademicYear como campo nullable del contrato original.
+- Se normaliza el GPA de Universidad B a una escala de 0 a 100 mediante la multiplicación por 5.
+- Se utilizan A y B como identificadores de las universidades.
+- Se mantienen las equivalencias de estados numéricos implementadas en la Actividad 02.
+
+Estas reglas de transformación son decisiones de implementación pendientes de confirmación por parte del docente.
+
+Las bases de datos, las nomenclaturas originales y las APIs de las universidades permanecen independientes.
+
+### Ejecución del centralizador
+
+Primero iniciar las bases de datos y las APIs de Universidad A y Universidad B siguiendo las instrucciones anteriores.
+
+Desde la raíz del repositorio:
+
+```powershell
+cd uniconnect-api
+npm.cmd ci
+npm.cmd run build
+npm.cmd run start:dev
+```
+
+### Endpoint de integración
+
+```http
+GET http://localhost:3000/api/universities/students
+```
+
+El endpoint consulta ambas universidades mediante sus adaptadores y devuelve los registros consolidados según el contrato AcademicRecord.
+
+### Pruebas realizadas
+
+| Prueba | Resultado |
+|---|---|
+| Consulta Universidad A | 200 OK |
+| Consulta Universidad B | 200 OK |
+| Integración de ambas universidades | 200 OK |
+| Consolidación de 10 estudiantes | Correcta |
+| Transformación semestral | Correcta |
+| Indisponibilidad de Universidad B | 502 Bad Gateway |
+| Recuperación del servicio | 200 OK |
+| Compilación final | Sin errores |
+| Prueba unitaria inicial de NestJS | Superada |
+| Prueba E2E inicial de NestJS | Superada |
+
+La integración funcional fue verificada mediante Postman. Las pruebas automatizadas existentes corresponden al controlador inicial de NestJS.
+
+### Resultado
+
+Se integraron satisfactoriamente cinco estudiantes de Universidad A y cinco estudiantes de Universidad B mediante el patrón Adapter, conservando la independencia de los sistemas originales y utilizando un contrato académico común.
