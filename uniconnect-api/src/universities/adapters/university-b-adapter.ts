@@ -1,6 +1,6 @@
 import { Injectable, BadGatewayException } from '@nestjs/common';
 import { AcademicRecord } from '../interfaces/academic-record.interface';
-import { UniversityProvider } from '../interfaces/university-provider.interface';
+import type { UniversityProvider, AcademicSource } from '../interfaces/university-provider.interface';
 
 interface StudentB {
     student_code: string;
@@ -21,10 +21,11 @@ export class UniversityBAdapter implements UniversityProvider {
     private readonly baseUrl =
         process.env.UNIVERSITY_B_URL || 'http://127.0.0.1:3002';
 
-    async findAll(): Promise<AcademicRecord[]> {
+    async findAll(source: AcademicSource = 'database'): Promise<AcademicRecord[]> {
         try {
+            const endpoint = source === 'memory' ? '/api/students/demo/memory' : '/api/students';
             const response = await fetch(
-                `${this.baseUrl}/api/students`,
+                `${this.baseUrl}${endpoint}`,
                 {
                     headers: {
                         Accept: 'application/json',

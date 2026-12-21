@@ -1,4 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
+
 import { UniversitiesService } from './universities.service';
 import { AcademicRecord } from './interfaces/academic-record.interface';
 
@@ -12,5 +13,10 @@ export class UniversitiesController {
     @Get('students')
     findAll(): Promise<AcademicRecord[]> {
         return this.universitiesService.findAll();
+    }
+
+    @Get('students/demo/memory')
+    findMemory(): Promise<AcademicRecord[]> {
+        return this.universitiesService.findAll('memory');
     }
 }

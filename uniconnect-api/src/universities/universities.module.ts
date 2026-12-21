@@ -1,8 +1,12 @@
-import { Module } from '@nestjs/common';
+﻿import { Module } from '@nestjs/common';
+
 import { UniversitiesController } from './universities.controller';
 import { UniversitiesService } from './universities.service';
+
 import { UniversityAAdapter } from './adapters/university-a-adapter';
 import { UniversityBAdapter } from './adapters/university-b-adapter';
+import { UniversityCAdapter } from './adapters/university-c-adapter';
+
 import { UNIVERSITY_PROVIDERS } from './interfaces/university-provider.interface';
 
 @Module({
@@ -10,19 +14,28 @@ import { UNIVERSITY_PROVIDERS } from './interfaces/university-provider.interface
 
     providers: [
         UniversitiesService,
+
         UniversityAAdapter,
         UniversityBAdapter,
+        UniversityCAdapter,
+
         {
             provide: UNIVERSITY_PROVIDERS,
 
             useFactory: (
                 universityA: UniversityAAdapter,
                 universityB: UniversityBAdapter,
-            ) => [universityA, universityB],
+                universityC: UniversityCAdapter,
+            ) => [
+                universityA,
+                universityB,
+                universityC,
+            ],
 
             inject: [
                 UniversityAAdapter,
                 UniversityBAdapter,
+                UniversityCAdapter,
             ],
         },
     ],
