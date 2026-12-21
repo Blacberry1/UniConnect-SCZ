@@ -1,304 +1,84 @@
 # UniConnect SCZ
 
-## Actividades 02 y 03 - Programación IV
+## Actividad 04 - Programación IV
 
-**Estudiante:** Leonardo Domingo Tapia
+Centralizador académico que integra tres universidades
+independientes mediante servicios REST, patrones de diseño
+y un contrato académico común.
 
-## Descripción
+Proyecto académico demostrativo. Los datos utilizados son
+datos de prueba y no corresponden a una integración oficial
+con las universidades mencionadas.
 
-Implementación de dos servicios académicos independientes
-para el proyecto UniConnect SCZ, utilizando diferentes
-tecnologías, bases de datos y nomenclaturas.
+## 1. Objetivo
 
-Ambas universidades proporcionan servicios REST mediante
-JSON y utilizan el patrón de diseño Repository.
+Demostrar la interoperabilidad entre sistemas académicos
+desarrollados con diferentes lenguajes, frameworks,
+bases de datos y nomenclaturas.
 
-## Tecnologías
+UniConnect permite consultar y consolidar información
+de las tres universidades desde una interfaz gráfica.
 
-| Componente | Universidad A | Universidad B |
-|---|---|---|
-| Framework | NestJS | Laravel |
-| Lenguaje | TypeScript | PHP |
-| ORM | TypeORM | Eloquent |
-| Base de datos | PostgreSQL 17 | MySQL 8.4 |
-| Puerto API | 3001 | 3002 |
-| Puerto BD | 5437 | 3309 |
-| Calificaciones | 0 a 100 | 0 a 20 |
+## 2. Tecnologías utilizadas
 
-## Requisitos
+| Componente | Tecnología | Base de datos | Puerto API | Puerto BD |
+|---|---|---|---|---|
+| Universidad A - UPSA | NestJS / TypeScript / TypeORM | PostgreSQL | 3001 | 5437 |
+| Universidad B - UCB | Laravel / PHP / Eloquent | MySQL | 3002 | 3309 |
+| Universidad C - UPDS | FastAPI / Python / SQLAlchemy | SQL Server | 3003 | 14339 |
+| UniConnect API | NestJS / TypeScript | No aplica en esta actividad | 3000 | - |
+| UniConnect Web | React / TypeScript / Vite | No aplica | 5173 | - |
 
-- Git
-- Docker Desktop
-- Node.js 26
-- npm
-- PHP 8.4
-- Composer
-- Extensiones PHP: pdo_mysql, mysqli, fileinfo,
-  mbstring, openssl y zip.
-- Postman y DBeaver para las verificaciones.
+## 3. Arquitectura
 
-## 1. Descargar el repositorio
+```mermaid
+flowchart TD
+    WEB[Frontend React] --> CENTRAL[UniConnect API]
+    CENTRAL --> AA[Adapter A]
+    CENTRAL --> AB[Adapter B]
+    CENTRAL --> AC[Adapter C]
 
-```powershell
-git clone -b clase-08-integracion https://github.com/Blacberry1/UniConnect-SCZ.git
-cd UniConnect-SCZ
+    AA --> A[UPSA - NestJS]
+    AB --> B[UCB - Laravel]
+    AC --> C[UPDS - FastAPI]
+
+    A --> RA[Repository A]
+    B --> RB[Repository B]
+    C --> RC[Repository C]
+
+    RA --> PG[(PostgreSQL)]
+    RA --> MA[Memoria A]
+
+    RB --> MY[(MySQL)]
+    RB --> MB[Memoria B]
+
+    RC --> SQL[(SQL Server)]
+    RC --> MC[Memoria C]
 ```
 
-## 2. Configurar las variables de entorno
+## 4. Patrones de diseño
 
-Desde la raíz del proyecto:
+### Repository
 
-```powershell
-Copy-Item .env.example .env
-Copy-Item university-a-api/.env.example university-a-api/.env
-Copy-Item university-b-api/.env.example university-b-api/.env
-```
+Separa la lógica de negocio del acceso a los datos.
 
-Reemplazar las contraseñas de ejemplo por contraseñas
-locales seguras.
+Cada universidad dispone de implementaciones para consultar
+información desde su base de datos y desde memoria.
 
-La contraseña de PostgreSQL debe coincidir en el archivo
-.env principal y en el archivo .env de Universidad A.
+### Adapter
 
-La contraseña del usuario MySQL debe coincidir en el
-archivo .env principal y en el archivo .env de Universidad B.
+Permite que UniConnect consuma las APIs de las universidades,
+transformando sus diferentes formatos al contrato AcademicRecord.
 
-No publicar los archivos .env en GitHub.
+Cada universidad conserva su propia estructura interna.
 
-## 3. Iniciar las bases de datos
+### Inyección de dependencias
 
-Iniciar Docker Desktop y ejecutar desde la raíz:
+Permite proporcionar las implementaciones de repositorios y
+adaptadores a los servicios, reduciendo el acoplamiento entre
+componentes.
 
-```powershell
-docker compose up -d
-docker compose ps
-```
-
-Esperar a que ambas bases de datos estén disponibles.
-
-## 4. Ejecutar Universidad A
-
-Abrir una terminal desde la raíz:
-
-```powershell
-cd university-a-api
-npm.cmd ci
-npm.cmd run build
-npm.cmd run start:dev
-```
-
-La API estará disponible en:
-
-http://localhost:3001/api/students
-
-TypeORM creará las tablas automáticamente cuando
-DB_SYNCHRONIZE=true.
-
-Esta configuración está destinada al desarrollo local.
-
-### Cargar los estudiantes iniciales
-
-Mantener Universidad A en ejecución.
-
-Abrir otra terminal desde la raíz del proyecto:
-
-```powershell
-Get-Content -Raw university-a-api/database/seed.sql | docker exec -i university-a-db psql -v ON_ERROR_STOP=1 -U university_a -d university_a_db
-```
-
-El archivo SQL registra los cinco estudiantes iniciales
-sin duplicar matrículas existentes.
-
-## 5. Ejecutar Universidad B
-
-Abrir otra terminal desde la raíz:
-
-```powershell
-cd university-b-api
-composer install
-php artisan key:generate
-php artisan config:clear
-php artisan migrate
-php artisan db:seed --class=StudentSeeder
-php artisan serve --host=127.0.0.1 --port=3002
-```
-
-La API estará disponible en:
-
-http://127.0.0.1:3002/api/students
-
-## 6. Endpoints de Universidad A
-
-| Método | Endpoint | Descripción |
-|---|---|---|
-| GET | /api/students | Listar estudiantes |
-| GET | /api/students/1 | Buscar por ID |
-| GET | /api/students/active | Listar activos |
-| GET | /api/students/document/777776 | Buscar por documento |
-| GET | /api/students/validate/UA-2026-001 | Validar matrícula |
-
-### Nomenclatura
-
-- id
-- matricula
-- documento
-- nombres
-- apellidos
-- carrera
-- semestre
-- promedio
-- estado
-
-Estados académicos:
-
-- ACTIVO
-- INACTIVO
-- GRADUADO
-
-## 7. Endpoints de Universidad B
-
-| Método | Endpoint | Descripción |
-|---|---|---|
-| GET | /api/students | Listar estudiantes |
-| GET | /api/students/1 | Buscar por ID |
-| GET | /api/students/active | Listar activos |
-| GET | /api/students/identity/4545448SC | Buscar por identidad |
-| GET | /api/students/validate/UCB10 | Validar código |
-
-Para las pruebas en Postman utilizar:
-
-Accept: application/json
-
-### Nomenclatura JSON
-
-- student_code
-- identity_number
-- First_name
-- Last_name
-- program
-- Academic Level
-- gpa
-- academic_status
-
-Se utiliza student_code como corrección ortográfica
-del campo studen_code presente en el diagrama.
-
-### Ejemplo de respuesta
-
-```json
-{
-  "student_code": "UCB10",
-  "identity_number": "4545448SC",
-  "First_name": "Jose",
-  "Last_name": "Martinez",
-  "program": "System Engineering",
-  "Academic Level": 3,
-  "gpa": 17,
-  "academic_status": 1
-}
-```
-
-Estados académicos definidos para esta implementación:
-
-- 0: Inactivo.
-- 1: Activo.
-- 2: Graduado.
-
-La base de datos MySQL incluye una restricción CHECK
-para garantizar que el GPA se encuentre entre 0 y 20.
-
-## 8. Arquitectura
-
-Ambas universidades utilizan una arquitectura por capas:
-
-Controller -> Service -> Repository -> ORM -> Base de datos
-
-El patrón Repository permite separar la lógica de negocio
-del acceso a los datos y aplicar la inversión de dependencias.
-
-## 9. Persistencia
-
-Las bases de datos utilizan volúmenes de Docker:
-
-- university_a_data
-- university_b_mysql_data
-
-Los datos permanecen almacenados al detener y reiniciar
-los contenedores.
-
-Para detener los servicios:
-
-```powershell
-docker compose stop
-```
-
-Para iniciarlos nuevamente:
-
-```powershell
-docker compose start
-```
-
-No utilizar docker compose down -v si se desea conservar
-la información almacenada.
-
-## 10. Verificaciones
-
-Las pruebas realizadas incluyen:
-
-- Consultas de estudiantes.
-- Consultas de estudiantes activos.
-- Búsquedas por identificación.
-- Validación de matrículas y códigos.
-- Manejo de registros inexistentes en Universidad B.
-- Persistencia de datos.
-- Restricción del GPA en MySQL.
-
-## Repositorio
-
-https://github.com/Blacberry1/UniConnect-SCZ
-
-Rama Actividad 02: actividad-02
-
-Rama Actividad 03: clase-08-integracion
-
----
-
-## Actividad 03 - Integración mediante el patrón Adapter
-
-### Objetivo
-
-Implementar el patrón de diseño Adapter para la comunicación entre las universidades A y B con el centralizador UniConnect, utilizando el contrato consolidado `AcademicRecord`.
-
-### Arquitectura
-
-| Componente | Tecnología | Puerto |
-|---|---|---|
-| Centralizador UniConnect | NestJS | 3000 |
-| Universidad A | NestJS | 3001 |
-| Universidad B | Laravel | 3002 |
-| Base de datos A | PostgreSQL | 5437 |
-| Base de datos B | MySQL | 3309 |
-
-### Estructura del centralizador
-
-```text
-uniconnect-api/
-└── src/
-    ├── universities/
-    │   ├── adapters/
-    │   │   ├── university-a-adapter.ts
-    │   │   └── university-b-adapter.ts
-    │   ├── interfaces/
-    │   │   ├── academic-record.interface.ts
-    │   │   └── university-provider.interface.ts
-    │   ├── universities.controller.ts
-    │   ├── universities.service.ts
-    │   └── universities.module.ts
-    ├── app.module.ts
-    └── main.ts
-```
-
-### Contrato académico consolidado
+## 5. Contrato académico consolidado
 
 ```typescript
 export interface AcademicRecord {
@@ -314,78 +94,327 @@ export interface AcademicRecord {
 }
 ```
 
-### Transformación de datos
+### Equivalencias
 
-| AcademicRecord | Universidad A | Universidad B |
-|---|---|---|
-| universityId | A | B |
-| enrolment | matricula | student_code |
-| document | documento | identity_number |
-| fullname | nombres + apellidos | First_name + Last_name |
-| program | carrera | program |
-| semester | semestre | Academic Level |
-| AcademicYear | null | null |
-| average | promedio | gpa * 5 |
-| status | Conversión de texto | Conversión numérica |
+| AcademicRecord | Universidad A | Universidad B | Universidad C |
+|---|---|---|---|
+| universityId | A | B | C |
+| enrolment | matricula | student_code | registration_code |
+| document | documento | identity_number | national_id |
+| fullname | nombres + apellidos | First_name + Last_name | given_names + family_names |
+| program | carrera | program | degree_name |
+| semester | semestre | Academic Level | null |
+| AcademicYear | null | null | year_of_study |
+| average | promedio | gpa * 5 | grade_average |
+| status | Conversión de texto | Conversión numérica | Conversión de estado |
 
-### Estados académicos
+Las calificaciones se consolidan en una escala de 0 a 100.
+La Universidad C utiliza años académicos, mientras que
+las universidades A y B utilizan semestres en esta implementación.
 
-| Universidad A | Universidad B | UniConnect |
-|---|---|---|
-| ACTIVO | 1 | ACTIVE |
-| INACTIVO | 0 | INACTIVE |
-| GRADUADO | 2 | GRADUATED |
+## 6. Requisitos
 
-### Decisiones de implementación
+- Git.
+- Docker Desktop.
+- Node.js 26 y npm.
+- PHP 8.4 y Composer.
+- Extensiones PHP requeridas por Laravel, incluyendo pdo_mysql.
+- Python 3.11.
+- ODBC Driver 17 for SQL Server.
+- Visual Studio Code (opcional).
+- Postman o PowerShell para realizar pruebas.
 
-- Se interpreta Academic Level de Universidad B como semestre académico.
-- Se conserva AcademicYear como campo nullable del contrato original.
-- Se normaliza el GPA de Universidad B a una escala de 0 a 100 mediante la multiplicación por 5.
-- Se utilizan A y B como identificadores de las universidades.
-- Se mantienen las equivalencias de estados numéricos implementadas en la Actividad 02.
+## 7. Instalación y ejecución local
 
-Estas reglas de transformación son decisiones de implementación pendientes de confirmación por parte del docente.
+Las siguientes instrucciones están destinadas a una instalación
+nueva. No se deben sobrescribir archivos .env ni reinicializar
+bases de datos existentes sin revisar su contenido.
 
-Las bases de datos, las nomenclaturas originales y las APIs de las universidades permanecen independientes.
+### 7.1 Descargar el repositorio
 
-### Ejecución del centralizador
+```powershell
+git clone -b actividad-04-uniconnect https://github.com/Blacberry1/UniConnect-SCZ.git
+cd UniConnect-SCZ
+```
 
-Primero iniciar las bases de datos y las APIs de Universidad A y Universidad B siguiendo las instrucciones anteriores.
+### 7.2 Configurar variables de entorno
 
 Desde la raíz del repositorio:
 
 ```powershell
-cd uniconnect-api
+if (!(Test-Path ".env")) {
+    Copy-Item ".env.example" ".env"
+}
+
+if (!(Test-Path "university-a-api/.env")) {
+    Copy-Item "university-a-api/.env.example" "university-a-api/.env"
+}
+
+if (!(Test-Path "university-b-api/.env")) {
+    Copy-Item "university-b-api/.env.example" "university-b-api/.env"
+}
+
+if (!(Test-Path "university-c-api/.env")) {
+    Copy-Item "university-c-api/.env.example" "university-c-api/.env"
+}
+```
+
+Configurar contraseñas locales seguras.
+
+Las credenciales de PostgreSQL y MySQL deben coincidir
+entre Docker Compose y las configuraciones de sus respectivas APIs.
+
+Configurar también las credenciales de administración y del
+usuario de aplicación de SQL Server siguiendo el archivo
+university-c-api/.env.example.
+
+No publicar archivos .env en GitHub.
+
+### 7.3 Iniciar PostgreSQL y MySQL
+
+Desde la raíz del repositorio:
+
+```powershell
+docker compose up -d
+docker compose ps
+```
+
+### 7.4 Iniciar SQL Server
+
+Desde otra terminal ubicada en la raíz:
+
+```powershell
+cd university-c-api
+docker compose up -d
+docker compose ps
+```
+
+Esperar a que las bases de datos estén disponibles.
+
+### 7.5 Universidad A - UPSA
+
+En una terminal desde la raíz:
+
+```powershell
+cd university-a-api
 npm.cmd ci
-npm.cmd run build
 npm.cmd run start:dev
 ```
 
-### Endpoint de integración
+En una instalación nueva, cargar los registros iniciales desde
+otra terminal ubicada en la raíz:
 
-```http
-GET http://localhost:3000/api/universities/students
+```powershell
+Get-Content -Raw university-a-api/database/seed.sql | docker exec -i university-a-db psql -v ON_ERROR_STOP=1 -U university_a -d university_a_db
 ```
 
-El endpoint consulta ambas universidades mediante sus adaptadores y devuelve los registros consolidados según el contrato AcademicRecord.
+Ajustar el nombre de la base de datos y usuario si se modificó
+la configuración de ejemplo.
 
-### Pruebas realizadas
+API:
+
+http://localhost:3001/api/students
+
+### 7.6 Universidad B - UCB
+
+En una nueva terminal desde la raíz:
+
+```powershell
+cd university-b-api
+
+composer install
+php artisan key:generate
+php artisan config:clear
+php artisan migrate
+php artisan db:seed --class=StudentSeeder
+php artisan serve --host=127.0.0.1 --port=3002
+```
+
+La generación de APP_KEY y la carga inicial de datos son pasos
+para instalaciones nuevas.
+
+API:
+
+http://127.0.0.1:3002/api/students
+
+### 7.7 Universidad C - UPDS
+
+En una nueva terminal desde la raíz:
+
+```powershell
+cd university-c-api
+
+python -m venv .venv
+
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+.\.venv\Scripts\python.exe scripts\init_database.py
+
+.\.venv\Scripts\python.exe -m alembic upgrade head
+
+.\.venv\Scripts\python.exe -m scripts.seed_students
+
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 3003 --reload
+```
+
+API:
+
+http://127.0.0.1:3003/api/students
+
+Documentación Swagger:
+
+http://127.0.0.1:3003/docs
+
+### 7.8 Centralizador UniConnect
+
+En una nueva terminal desde la raíz:
+
+```powershell
+cd uniconnect-api
+
+npm.cmd ci
+npm.cmd run start:dev
+```
+
+API consolidada:
+
+http://localhost:3000/api/universities/students
+
+### 7.9 Frontend UniConnect
+
+En una nueva terminal desde la raíz:
+
+```powershell
+cd uniconnect-web
+
+npm.cmd ci
+npm.cmd run dev
+```
+
+Abrir:
+
+http://127.0.0.1:5173
+
+El frontend utiliza el proxy de desarrollo de Vite para
+comunicarse con la API de UniConnect.
+
+Mantener las cuatro APIs y las bases de datos en ejecución.
+
+## 8. Endpoints principales
+
+| Método | Endpoint del centralizador | Descripción |
+|---|---|---|
+| GET | /api/universities/students | Consultar las tres bases de datos |
+| GET | /api/universities/students/demo/memory | Consultar las tres universidades en memoria |
+
+### Universidad C
+
+| Método | Endpoint | Descripción |
+|---|---|---|
+| GET | /api/students | Listar estudiantes |
+| POST | /api/students | Registrar estudiante |
+| GET | /api/students/active | Consultar estudiantes activos |
+| GET | /api/students/document/{document} | Buscar por documento |
+| GET | /api/students/validate/{code} | Validar código |
+| GET | /api/students/{student_id} | Consultar por ID |
+| PATCH | /api/students/{student_id} | Modificar estudiante |
+| DELETE | /api/students/{student_id} | Eliminar estudiante |
+| GET | /api/students/demo/memory | Consultar datos en memoria |
+
+## 9. Modos de almacenamiento
+
+### Base de datos
+
+Consulta información persistente en PostgreSQL, MySQL
+y SQL Server.
+
+### Memoria
+
+Consulta registros de demostración independientes de los
+registros almacenados en las bases de datos.
+
+Los dos orígenes no se sincronizan automáticamente.
+
+El modo demostración es de solo consulta y no implica que
+todas las APIs puedan arrancar sin sus bases de datos.
+
+## 10. Funcionalidades de la interfaz
+
+- Visualización de estudiantes consolidados.
+- Cantidad total de estudiantes.
+- Cantidad de estudiantes por universidad.
+- Búsqueda por datos académicos.
+- Filtros por universidad.
+- Selección del origen de información.
+- Visualización de semestres y años académicos.
+- Promedios normalizados.
+- Estados académicos.
+- Actualización de registros consultados.
+
+## 11. Pruebas realizadas
+
+Con los cinco estudiantes iniciales de cada universidad:
 
 | Prueba | Resultado |
 |---|---|
-| Consulta Universidad A | 200 OK |
-| Consulta Universidad B | 200 OK |
-| Integración de ambas universidades | 200 OK |
-| Consolidación de 10 estudiantes | Correcta |
-| Transformación semestral | Correcta |
-| Indisponibilidad de Universidad B | 502 Bad Gateway |
-| Recuperación del servicio | 200 OK |
-| Compilación final | Sin errores |
-| Prueba unitaria inicial de NestJS | Superada |
-| Prueba E2E inicial de NestJS | Superada |
+| UPSA - PostgreSQL | 5 estudiantes |
+| UCB - MySQL | 5 estudiantes |
+| UPDS - SQL Server | 5 estudiantes |
+| UniConnect - Base de datos | 15 estudiantes |
+| UniConnect - Memoria | 15 estudiantes |
+| CRUD de Universidad C | Verificado |
+| Prácticas profesionales de Universidad A | Conservado |
+| Filtros y búsqueda desde frontend | Verificado |
+| Compilación del frontend | Correcta |
 
-La integración funcional fue verificada mediante Postman. Las pruebas automatizadas existentes corresponden al controlador inicial de NestJS.
+Comprobar la integración desde PowerShell:
 
-### Resultado
+```powershell
+$bd = Invoke-RestMethod http://localhost:3000/api/universities/students
 
-Se integraron satisfactoriamente cinco estudiantes de Universidad A y cinco estudiantes de Universidad B mediante el patrón Adapter, conservando la independencia de los sistemas originales y utilizando un contrato académico común.
+$memoria = Invoke-RestMethod http://localhost:3000/api/universities/students/demo/memory
+
+$bd.Count
+$memoria.Count
+
+$bd | Group-Object universityId | Select-Object Name, Count
+```
+
+Los totales pueden cambiar si se modifican los datos persistentes.
+
+## 12. Persistencia y seguridad
+
+Las bases de datos utilizan volúmenes de Docker.
+
+No ejecutar docker compose down -v si se desea conservar
+la información almacenada.
+
+Los archivos .env, dependencias y entornos virtuales no forman
+parte del repositorio.
+
+La configuración está orientada al desarrollo local,
+no a un despliegue de producción.
+
+## 13. Alcance y trabajo pendiente
+
+La Actividad 04 integra las tres universidades y presenta
+sus registros mediante una interfaz gráfica.
+
+Para las siguientes etapas quedan pendientes:
+
+- CRUD de estudiantes de las universidades A y B.
+- Operaciones CRUD desde el centralizador y frontend.
+- Módulo de Bolsa Laboral.
+- Autenticación y roles.
+- Pruebas automatizadas adicionales.
+- Validación de una instalación completa desde cero.
+
+## 14. Repositorio
+
+https://github.com/Blacberry1/UniConnect-SCZ
+
+Rama de la Actividad 04: actividad-04-uniconnect.
+
+Documentación histórica:
+
+[Actividades 02 y 03](docs/ACTIVIDADES_02_03.md)
