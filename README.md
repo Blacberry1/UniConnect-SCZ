@@ -418,3 +418,54 @@ Rama de la Actividad 04: actividad-04-uniconnect.
 Documentación histórica:
 
 [Actividades 02 y 03](docs/ACTIVIDADES_02_03.md)
+
+
+---
+
+## Proyecto final de Programacion IV
+
+La rama `proyecto-final` incorpora la consolidacion definitiva
+de UniConnect SCZ y el desarrollo de UniConnect Oportunidades.
+
+### Componentes
+
+| Servicio | Tecnologia | Puerto |
+| --- | --- | --- |
+| Universidad A | NestJS / PostgreSQL | 3001 |
+| Universidad B | Laravel / MySQL | 3002 |
+| Universidad C | FastAPI / SQL Server | 3003 |
+| Centralizador UniConnect | NestJS | 3000 |
+| Frontend academico | React / Vite | 5173 |
+| UniConnect Oportunidades | FastAPI / SQLite | 3004 |
+
+### Mejoras realizadas
+
+- Integracion de tres fuentes academicas independientes.
+- Normalizacion de registros academicos.
+- Consulta desde base de datos y memoria.
+- Tolerancia a fallos mediante Promise.allSettled.
+- Limite de espera de cinco segundos por proveedor.
+- Reporte de disponibilidad por universidad.
+- Gestion de oportunidades laborales y practicas.
+- Validacion academica mediante Strategy.
+- Gestion de postulaciones mediante State.
+- Persistencia mediante Repository.
+
+### Resultados verificados
+
+- 15 estudiantes consolidados desde bases de datos.
+- 15 estudiantes consultados desde memoria.
+- 10 estudiantes disponibles durante la caida de UCB.
+- Validacion academica de UPSA y UPDS durante dicha caida.
+- Recuperacion de UCB y de los 15 registros.
+- 26 pruebas integrales superadas.
+- Persistencia de datos comprobada despues de reiniciar el servicio.
+
+### Documentacion del proyecto propio
+
+[UniConnect Oportunidades](./uniconnect-oportunidades/README.md)
+
+### Interfaces
+
+- Centralizador academico: http://127.0.0.1:5173
+- Oportunidades estudiantiles: http://127.0.0.1:3004
