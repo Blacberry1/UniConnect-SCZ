@@ -164,3 +164,23 @@ async def state_transition_handler(
 
 
 app.include_router(applications_router)
+
+
+from pathlib import Path
+
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+
+
+WEB_DIR = Path(__file__).resolve().parents[1] / "web"
+
+app.mount(
+    "/assets",
+    StaticFiles(directory=WEB_DIR),
+    name="assets"
+)
+
+
+@app.get("/", include_in_schema=False)
+def frontend():
+    return FileResponse(WEB_DIR / "index.html")

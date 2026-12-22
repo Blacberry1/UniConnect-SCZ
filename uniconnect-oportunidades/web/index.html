@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>UniConnect Oportunidades</title>
+    <link rel="stylesheet" href="/assets/styles.css">
+    <script src="/assets/app.js" defer></script>
+</head>
+<body>
+
+<header class="header">
+    <div class="header-content">
+        <div class="brand">
+            <div class="brand-mark">UC</div>
+            <div>
+                <strong>UniConnect <span>SCZ</span></strong>
+                <small>Oportunidades estudiantiles</small>
+            </div>
+        </div>
+
+        <a class="central-link"
+           href="http://127.0.0.1:5173"
+           target="_blank"
+           rel="noopener noreferrer">
+            Centralizador académico ↗
+        </a>
+    </div>
+</header>
+
+<main class="container">
+    <section class="page-heading">
+        <div>
+            <h1>Oportunidades estudiantiles</h1>
+            <p>Gestiona oportunidades laborales y prácticas profesionales.</p>
+        </div>
+        <button id="refresh" class="button secondary">Actualizar</button>
+    </section>
+
+    <section class="stats">
+        <article class="stat primary-stat">
+            <span>Oportunidades</span>
+            <strong id="total-opportunities">—</strong>
+            <small>Registradas</small>
+        </article>
+
+        <article class="stat">
+            <span>Disponibles</span>
+            <strong id="open-opportunities">—</strong>
+            <small>Abiertas a postulaciones</small>
+        </article>
+
+        <article class="stat">
+            <span>Postulaciones</span>
+            <strong id="total-applications">—</strong>
+            <small>Solicitudes registradas</small>
+        </article>
+
+        <article class="stat">
+            <span>Aprobadas</span>
+            <strong id="approved-applications">—</strong>
+            <small>Solicitudes aceptadas</small>
+        </article>
+    </section>
+
+    <div class="navigation">
+        <button data-view="opportunities" class="tab active"
+                aria-pressed="true">Oportunidades</button>
+        <button data-view="applications" class="tab"
+                aria-pressed="false">Postulaciones</button>
+    </div>
+
+    <div id="feedback" class="feedback" role="status"
+         aria-live="polite" hidden></div>
+
+    <section id="opportunities-panel" class="panel">
+        <div class="panel-heading">
+            <h2>Ofertas disponibles</h2>
+            <button class="button primary" id="new-opportunity">
+                + Nueva oportunidad
+            </button>
+        </div>
+
+        <div class="filters">
+            <input id="search" type="search"
+                   placeholder="Buscar por cargo, empresa o área"
+                   aria-label="Buscar oportunidades">
+
+            <select id="kind-filter" aria-label="Tipo">
+                <option value="">Todos los tipos</option>
+                <option value="PRACTICE">Prácticas profesionales</option>
+                <option value="JOB">Ofertas laborales</option>
+            </select>
+
+            <select id="status-filter" aria-label="Estado">
+                <option value="">Todos los estados</option>
+                <option value="OPEN">Abiertas</option>
+                <option value="CLOSED">Cerradas</option>
+            </select>
+        </div>
+
+        <div id="opportunity-list" class="opportunity-grid">
+            <p>Cargando oportunidades...</p>
+        </div>
+    </section>
+
+    <section id="applications-panel" class="panel" hidden>
+        <div class="panel-heading">
+            <h2>Gestión de postulaciones</h2>
+            <select id="application-filter" aria-label="Estado de solicitud">
+                <option value="">Todos los estados</option>
+                <option value="PENDING">Pendientes</option>
+                <option value="REVIEW">En revisión</option>
+                <option value="APPROVED">Aprobadas</option>
+                <option value="REJECTED">Rechazadas</option>
+            </select>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Estudiante</th>
+                        <th>Universidad</th>
+                        <th>Oportunidad</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="application-list"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <footer>
+        UniConnect SCZ · Proyecto académico · Datos de demostración
+    </footer>
+</main>
+
+<dialog id="opportunity-dialog">
+    <form id="opportunity-form">
+        <div class="dialog-header">
+            <h2 id="opportunity-dialog-title">Nueva oportunidad</h2>
+            <button type="button" class="close"
+                    data-close="opportunity-dialog"
+                    aria-label="Cerrar">×</button>
+        </div>
+
+        <label>Cargo o título
+            <input name="title" required maxlength="150">
+        </label>
+
+        <label>Empresa
+            <input name="company" required maxlength="150">
+        </label>
+
+        <label>Área
+            <input name="area" required maxlength="100">
+        </label>
+
+        <label>Descripción
+            <textarea name="description" required
+                      maxlength="2000" rows="3"></textarea>
+        </label>
+
+        <div class="form-grid">
+            <label>Tipo
+                <select name="kind">
+                    <option value="PRACTICE">Práctica profesional</option>
+                    <option value="JOB">Oferta laboral</option>
+                </select>
+            </label>
+
+            <label>Estado
+                <select name="status">
+                    <option value="OPEN">Abierta</option>
+                    <option value="CLOSED">Cerrada</option>
+                </select>
+            </label>
+
+            <label>Promedio mínimo
+                <input name="min_average" type="number"
+                       min="0" max="100" step="0.01"
+                       value="70" required>
+            </label>
+
+            <label>Semestre mínimo equivalente
+                <input name="min_semester" type="number"
+                       min="0" max="20" value="5" required>
+            </label>
+        </div>
+
+        <p id="opportunity-error" class="form-error"
+           role="alert" hidden></p>
+
+        <div class="dialog-actions">
+            <button type="button" class="button secondary"
+                    data-close="opportunity-dialog">Cancelar</button>
+            <button type="submit" class="button primary">Guardar</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="application-dialog">
+    <form id="application-form">
+        <div class="dialog-header">
+            <h2>Registrar postulación</h2>
+            <button type="button" class="close"
+                    data-close="application-dialog"
+                    aria-label="Cerrar">×</button>
+        </div>
+
+        <p id="selected-opportunity" class="selected-opportunity"></p>
+
+        <label>Universidad
+            <select name="university_id" required>
+                <option value="A">UPSA</option>
+                <option value="B">UCB</option>
+                <option value="C">UPDS</option>
+            </select>
+        </label>
+
+        <label>Registro académico
+            <input name="enrolment" required maxlength="80"
+                   placeholder="Código de estudiante">
+        </label>
+
+        <button type="button" id="check-eligibility"
+                class="button secondary full">
+            Validar requisitos académicos
+        </button>
+
+        <div id="eligibility-result" class="eligibility-result"
+             role="status" hidden></div>
+
+        <p id="application-error" class="form-error"
+           role="alert" hidden></p>
+
+        <div class="dialog-actions">
+            <button type="button" class="button secondary"
+                    data-close="application-dialog">Cancelar</button>
+            <button type="submit" id="submit-application"
+                    class="button primary" disabled>
+                Registrar postulación
+            </button>
+        </div>
+    </form>
+</dialog>
+
+</body>
+</html>
