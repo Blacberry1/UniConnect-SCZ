@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   GraduationCap, Database, HardDrive, Users,
   Building2, Search, RefreshCw, AlertCircle
@@ -22,12 +22,32 @@ interface AcademicRecord {
   status: AcademicStatus
 }
 
+interface UniversityAvailability {
+  universityId: University
+  status: 'AVAILABLE' | 'UNAVAILABLE'
+  count: number | null
+  message?: string
+}
+
+interface AcademicReport {
+  source: Source
+  complete: boolean
+  records: AcademicRecord[]
+  providers: UniversityAvailability[]
+}
+
 const universities = ['A', 'B', 'C'] as const
 
 const universityNames = {
   A: { short: 'UPSA', name: 'Universidad Privada de Santa Cruz de la Sierra' },
   B: { short: 'UCB', name: 'Universidad Católica Boliviana San Pablo' },
   C: { short: 'UPDS', name: 'Universidad Privada Domingo Savio' },
+}
+
+const databaseNames = {
+  A: 'PostgreSQL',
+  B: 'MySQL',
+  C: 'SQL Server',
 }
 
 const statusLabels: Record<AcademicStatus, string> = {
@@ -46,6 +66,7 @@ const normalize = (value: string) =>
 
 function App() {
   const [records, setRecords] = useState<AcademicRecord[]>([])
+  const [providers, setProviders] = useState<UniversityAvailability[]>([])
   const [source, setSource] = useState<Source>('database')
   const [university, setUniversity] = useState<University | 'ALL'>('ALL')
   const [query, setQuery] = useState('')
@@ -57,8 +78,8 @@ function App() {
     const controller = new AbortController()
 
     const endpoint = source === 'memory'
-      ? '/api/universities/students/demo/memory'
-      : '/api/universities/students'
+      ? '/api/universities/students/demo/memory/report'
+      : '/api/universities/students/report'
 
     async function loadStudents() {
       try {
@@ -71,19 +92,34 @@ function App() {
           throw new Error(`Error HTTP ${response.status}`)
         }
 
-        const data: AcademicRecord[] = await response.json()
+        const data: AcademicReport = await response.json()
 
-        if (!Array.isArray(data)) {
-          throw new Error('Formato de respuesta incorrecto')
+        if (
+          !Array.isArray(data.records) ||
+          !Array.isArray(data.providers) ||
+          data.source !== source ||
+          !universities.every(id =>
+            data.providers.some(p =>
+              p.universityId === id &&
+              ['AVAILABLE', 'UNAVAILABLE'].includes(p.status)
+            )
+          )
+        ) {
+          throw new Error('Formato del reporte incorrecto')
         }
 
         if (!controller.signal.aborted) {
-          setRecords(data)
+          setRecords(data.records)
+          setProviders(data.providers)
         }
+
       } catch (err) {
         if (!controller.signal.aborted) {
-          setError(err instanceof Error ? err.message : 'Error de conexion')
+          setRecords([])
+          setProviders([])
+          setError(err instanceof Error ? err.message : 'Error de conexión')
         }
+
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false)
@@ -100,6 +136,7 @@ function App() {
     if (next === source) return
 
     setRecords([])
+    setProviders([])
     setError('')
     setLoading(true)
     setSource(next)
@@ -107,10 +144,27 @@ function App() {
 
   function refresh() {
     setRecords([])
+    setProviders([])
     setError('')
     setLoading(true)
     setRevision(value => value + 1)
   }
+
+  const unavailable = providers.filter(
+    provider => provider.status === 'UNAVAILABLE'
+  )
+
+  const partial = !loading && !error && unavailable.length > 0
+
+  const allUnavailable = partial &&
+    unavailable.length === universities.length
+
+  const selectedUnavailable = university !== 'ALL' &&
+    unavailable.some(provider => provider.universityId === university)
+
+  const unavailableNames = unavailable
+    .map(provider => universityNames[provider.universityId].short)
+    .join(', ')
 
   const filtered = useMemo(() => {
     const search = normalize(query.trim())
@@ -127,6 +181,24 @@ function App() {
     })
   }, [records, university, query])
 
+  const connectionClass = loading
+    ? 'waiting'
+    : error || allUnavailable
+      ? 'offline'
+      : partial
+        ? 'waiting'
+        : 'online'
+
+  const connectionText = loading
+    ? 'Consultando'
+    : error
+      ? 'Sin conexión'
+      : allUnavailable
+        ? 'Universidades no disponibles'
+        : partial
+          ? 'Información parcial'
+          : 'API conectada'
+
   return (
     <div className="layout">
       <header className="header">
@@ -139,9 +211,9 @@ function App() {
             </div>
           </div>
 
-          <div className={`connection ${error ? 'offline' : loading ? 'waiting' : 'online'}`}>
+          <div className={`connection ${connectionClass}`}>
             <i />
-            {loading ? 'Consultando' : error ? 'Sin conexión' : 'API conectada'}
+            {connectionText}
           </div>
         </div>
       </header>
@@ -163,19 +235,47 @@ function App() {
         <section className="stats">
           <article className="stat total">
             <div className="stat-label"><Users size={20} /> Total estudiantes</div>
-            <strong>{loading || error ? '—' : records.length}</strong>
-            <small>Registros consolidados</small>
+
+            <strong>
+              {loading || error || allUnavailable ? '—' : records.length}
+            </strong>
+
+            <small>
+              {partial ? 'Registros disponibles' : 'Registros consolidados'}
+            </small>
           </article>
 
-          {universities.map(id => (
-            <article className="stat" key={id}>
-              <div className="stat-label"><Building2 size={20} /> {universityNames[id].short}</div><small className="university-full-name">{universityNames[id].name}</small>
-              <strong>
-                {loading || error ? '—' : records.filter(r => r.universityId === id).length}
-              </strong>
-              <small>{source === 'memory' ? 'Arreglo en memoria' : ({ A: 'PostgreSQL', B: 'MySQL', C: 'SQL Server' })[id]}</small>
-            </article>
-          ))}
+          {universities.map(id => {
+            const provider = providers.find(p => p.universityId === id)
+
+            return (
+              <article className="stat" key={id}>
+                <div className="stat-label">
+                  <Building2 size={20} /> {universityNames[id].short}
+                </div>
+
+                <small className="university-full-name">
+                  {universityNames[id].name}
+                </small>
+
+                <strong>
+                  {loading || error ? '—' : provider?.count ?? '—'}
+                </strong>
+
+                <small>
+                  {source === 'memory' ? 'Arreglo en memoria' : databaseNames[id]}
+                </small>
+
+                {!loading && !error && provider && (
+                  <small className={`provider-health ${provider.status.toLowerCase()}`}>
+                    {provider.status === 'AVAILABLE'
+                      ? '● Disponible'
+                      : '● No disponible'}
+                  </small>
+                )}
+              </article>
+            )
+          })}
         </section>
 
         <section className="records-panel">
@@ -208,6 +308,28 @@ function App() {
             <div className="memory-notice">
               <AlertCircle size={18} />
               Modo de demostración: se consultan datos independientes en memoria.
+            </div>
+          )}
+
+          {partial && (
+            <div
+              className={`availability-notice ${allUnavailable ? 'all-unavailable' : ''}`}
+              role="alert"
+            >
+              <AlertCircle size={20} />
+              <div>
+                <strong>
+                  {allUnavailable
+                    ? 'Ninguna universidad está disponible.'
+                    : 'Información académica parcial.'}
+                </strong>
+
+                <span>
+                  {allUnavailable
+                    ? 'Intenta actualizar cuando las fuentes estén disponibles.'
+                    : `${unavailableNames} no está disponible. Se muestran ${records.length} registros de las demás universidades.`}
+                </span>
+              </div>
             </div>
           )}
 
@@ -244,8 +366,15 @@ function App() {
           ) : error ? (
             <div className="message error-message" role="alert">
               <AlertCircle size={24} />
-              <strong>No se pudieron obtener los registros.</strong>
-              <span>{error}. Verifica las APIs de las universidades.</span>
+              <strong>No se pudo consultar el centralizador.</strong>
+              <span>{error}</span>
+              <button onClick={refresh}>Reintentar</button>
+            </div>
+          ) : allUnavailable || selectedUnavailable ? (
+            <div className="message error-message">
+              <AlertCircle size={24} />
+              <strong>Información temporalmente no disponible.</strong>
+              <span>La fuente académica no responde.</span>
               <button onClick={refresh}>Reintentar</button>
             </div>
           ) : filtered.length === 0 ? (
@@ -264,13 +393,20 @@ function App() {
                     <th>Estado</th>
                   </tr>
                 </thead>
+
                 <tbody>
                   {filtered.map(record => (
                     <tr key={`${record.universityId}-${record.enrolment}`}>
-                      <td><span className={`university-tag uni-${record.universityId}`}>{universityNames[record.universityId].short}</span></td>
+                      <td>
+                        <span className={`university-tag uni-${record.universityId}`}>
+                          {universityNames[record.universityId].short}
+                        </span>
+                      </td>
                       <td>
                         <strong>{record.fullname}</strong>
-                        <small className="enrolment" title={`Código interno: ${record.enrolment}`}>{displayEnrolment(record)}</small>
+                        <small className="enrolment" title={`Código interno: ${record.enrolment}`}>
+                          {displayEnrolment(record)}
+                        </small>
                       </td>
                       <td>{record.document}</td>
                       <td>{record.program}</td>
@@ -281,7 +417,9 @@ function App() {
                             ? `Año ${record.AcademicYear}`
                             : '—'}
                       </td>
-                      <td><span className="average">{record.average}</span> / 100</td>
+                      <td>
+                        <span className="average">{record.average}</span> / 100
+                      </td>
                       <td>
                         <span className={`status ${record.status.toLowerCase()}`}>
                           {statusLabels[record.status]}
@@ -295,18 +433,19 @@ function App() {
           )}
 
           <div className="panel-footer">
-            {filtered.length} de {records.length} registros
+            {error || allUnavailable || selectedUnavailable
+              ? 'Fuente no disponible'
+              : `${filtered.length} de ${records.length} registros`}
             <span>Origen: {source === 'database' ? 'Base de datos' : 'Memoria'}</span>
           </div>
         </section>
 
-        <footer>UniConnect SCZ · Integración académica UPSA, UCB y UPDS · Datos de prueba</footer>
+        <footer>
+          UniConnect SCZ · Integración académica UPSA, UCB y UPDS · Datos de prueba
+        </footer>
       </main>
     </div>
   )
 }
 
 export default App
-
-
-

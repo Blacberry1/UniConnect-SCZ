@@ -275,3 +275,47 @@ footer { text-align: center; color: #8594a6; font-size: 12px; padding: 24px; }
   min-height: 38px;
   margin-top: 5px;
 }
+
+
+.provider-health {
+    display: block;
+    margin-top: 10px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.provider-health.available {
+    color: #16724f;
+}
+
+.provider-health.unavailable {
+    color: #b42332;
+}
+
+.availability-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 0 20px 16px;
+    padding: 14px;
+    background: #fff3d8;
+    border: 1px solid #e8cf91;
+    border-radius: 9px;
+    color: #855b13;
+}
+
+.availability-notice svg {
+    flex-shrink: 0;
+    margin-top: 3px;
+}
+
+.availability-notice strong,
+.availability-notice span {
+    display: block;
+}
+
+.availability-notice.all-unavailable {
+    background: #fdebec;
+    border-color: #efb9c0;
+    color: #a12a38;
+}
