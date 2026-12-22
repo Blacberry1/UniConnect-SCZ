@@ -61,3 +61,38 @@ def health():
 
 
 app.include_router(router)
+
+
+from app.controllers.eligibility_controller import (
+    router as eligibility_router
+)
+
+from app.adapters.uniconnect_adapter import (
+    AcademicSourceError,
+    AcademicStudentNotFoundError
+)
+
+
+@app.exception_handler(AcademicSourceError)
+async def academic_source_handler(
+    request: Request,
+    exc: AcademicSourceError
+):
+    return JSONResponse(
+        status_code=503,
+        content={"detail": str(exc)}
+    )
+
+
+@app.exception_handler(AcademicStudentNotFoundError)
+async def academic_student_handler(
+    request: Request,
+    exc: AcademicStudentNotFoundError
+):
+    return JSONResponse(
+        status_code=404,
+        content={"detail": str(exc)}
+    )
+
+
+app.include_router(eligibility_router)
