@@ -96,3 +96,71 @@ async def academic_student_handler(
 
 
 app.include_router(eligibility_router)
+
+
+from app.controllers.applications_controller import (
+    router as applications_router
+)
+
+from app.services.application_service import (
+    ApplicationNotFoundError,
+    ApplicationEligibilityError
+)
+
+from app.repositories.application_repository import (
+    ApplicationConflictError
+)
+
+from app.patterns.state.application_state import (
+    InvalidStateTransitionError
+)
+
+
+@app.exception_handler(ApplicationNotFoundError)
+async def application_not_found_handler(
+    request: Request,
+    exc: ApplicationNotFoundError
+):
+    return JSONResponse(
+        status_code=404,
+        content={"detail": str(exc)}
+    )
+
+
+@app.exception_handler(ApplicationEligibilityError)
+async def application_eligibility_handler(
+    request: Request,
+    exc: ApplicationEligibilityError
+):
+    return JSONResponse(
+        status_code=422,
+        content={
+            "detail": str(exc),
+            "reasons": exc.reasons
+        }
+    )
+
+
+@app.exception_handler(ApplicationConflictError)
+async def application_conflict_handler(
+    request: Request,
+    exc: ApplicationConflictError
+):
+    return JSONResponse(
+        status_code=409,
+        content={"detail": str(exc)}
+    )
+
+
+@app.exception_handler(InvalidStateTransitionError)
+async def state_transition_handler(
+    request: Request,
+    exc: InvalidStateTransitionError
+):
+    return JSONResponse(
+        status_code=409,
+        content={"detail": str(exc)}
+    )
+
+
+app.include_router(applications_router)
